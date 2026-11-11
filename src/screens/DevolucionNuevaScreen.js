@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Text, View, ScrollView, TouchableOpacity, TextInput, Alert, ActivityIndicator, Modal, Image, Keyboard,
+  Text, View, ScrollView, TouchableOpacity, TextInput, Alert, ActivityIndicator, Modal, Image, Keyboard, Linking,
 } from 'react-native';
 import { showMessage } from 'react-native-flash-message';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +15,7 @@ import { encolarDevolucion, sincronizarPendientes, obtenerDevoluciones } from '.
 import { TIPOS_NOVEDAD, CLAVES_OBSERVACION, MAX_FOTOS } from '../constants/devoluciones';
 
 const MAX_RESULTADOS_ARTICULOS = 25;
+const TELEFONO_REGENTE = '+58 426-5700915';
 // Facturas que se muestran por artículo (las más recientes con cupo). El
 // reparto puede tomar más si la cantidad no alcanza en estas.
 const FACTURAS_VISIBLES = 3;
@@ -264,6 +265,7 @@ export default function DevolucionNuevaScreen({ navigation }) {
   const [cliente, setCliente] = useState(null);
   const [facturaFija, setFacturaFija] = useState(null); // modo 'factura'
 
+  const [avisoPsicotropico, setAvisoPsicotropico] = useState(null); // art_des del psicotrópico que se intentó devolver
   const [articulos, setArticulos] = useState([]); // facturado al cliente (o la factura buscada)
   const [cargandoArticulos, setCargandoArticulos] = useState(false);
   // Unidades de novedades de este cliente que siguen en la cola local sin
@@ -495,6 +497,12 @@ export default function DevolucionNuevaScreen({ navigation }) {
 
   // --- Selección y reparto -----------------------------------------------------
   const agregarArticulo = useCallback((a) => {
+    // Psicotrópicos (art.co_color 03/04/07): prohibido devolverlos por la app.
+    if (a.psicotropico) {
+      Keyboard.dismiss();
+      setAvisoPsicotropico(a.art_des);
+      return;
+    }
     const n = Number(cantidadesInput[a.co_art]);
     if (!Number.isInteger(n) || n < 1) {
       showMessage({ message: 'Escribe la cantidad a devolver', type: 'warning' });
@@ -1126,6 +1134,29 @@ export default function DevolucionNuevaScreen({ navigation }) {
             </ScrollView>
           </View>
         </TouchableOpacity>
+      </Modal>
+      <Modal visible={!!avisoPsicotropico} transparent animationType="fade" onRequestClose={() => setAvisoPsicotropico(null)}>
+        <View style={styles.psicoFondo}>
+          <View style={styles.psicoCaja}>
+            <Ionicons name="warning" size={72} color={Theme.colors.error} />
+            <Text style={styles.psicoTitulo}>DEVOLUCIÓN PROHIBIDA</Text>
+            <Text style={styles.psicoArticulo}>{avisoPsicotropico}</Text>
+            <Text style={styles.psicoTexto}>
+              Está prohibido hacer la devolución de un psicotrópico. Para esto debes comunicarte con la Regente,
+              y el cliente debe revisar el proceso de la guía de Farmapatria.
+            </Text>
+            <TouchableOpacity
+              style={styles.psicoLlamar}
+              onPress={() => Linking.openURL(`tel:${TELEFONO_REGENTE.replace(/[^\d+]/g, '')}`)}
+            >
+              <Ionicons name="call" size={22} color="#fff" />
+              <Text style={styles.psicoLlamarTexto}>Regente: {TELEFONO_REGENTE}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.psicoCerrar} onPress={() => setAvisoPsicotropico(null)}>
+              <Text style={styles.psicoCerrarTexto}>Entendido</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </Modal>
       <CamaraModal visible={camaraVisible} onCerrar={() => setCamaraVisible(false)} onFoto={onFoto} />
       <CamaraModal visible={camaraOcrVisible} onCerrar={() => setCamaraOcrVisible(false)} onFoto={onFotoOcr} />

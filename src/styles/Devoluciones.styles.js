@@ -241,6 +241,23 @@ const styles = StyleSheet.create({
   bannerPendientesTexto: { ...Theme.typography.small, color: Theme.colors.warning, fontWeight: '600' },
 
   emptyText: { ...Theme.typography.small, color: Theme.colors.light, textAlign: 'center', paddingVertical: Theme.spacing.lg },
+
+  // Aviso de psicotrópico (devolución prohibida)
+  psicoFondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: Theme.spacing.lg },
+  psicoCaja: {
+    backgroundColor: '#fff', borderRadius: 16, borderWidth: 3, borderColor: Theme.colors.error,
+    padding: Theme.spacing.lg, alignItems: 'center',
+  },
+  psicoTitulo: { fontSize: 26, fontWeight: '900', color: Theme.colors.error, textAlign: 'center', marginTop: 8 },
+  psicoArticulo: { fontSize: 14, fontWeight: '700', color: Theme.colors.errorText, textAlign: 'center', marginTop: 8 },
+  psicoTexto: { fontSize: 18, lineHeight: 26, fontWeight: '600', textAlign: 'center', marginVertical: 16, color: '#222' },
+  psicoLlamar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Theme.colors.error,
+    borderRadius: 12, paddingVertical: 14, paddingHorizontal: 20, alignSelf: 'stretch', justifyContent: 'center',
+  },
+  psicoLlamarTexto: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  psicoCerrar: { marginTop: 12, paddingVertical: 12, alignSelf: 'stretch', alignItems: 'center' },
+  psicoCerrarTexto: { fontSize: 16, fontWeight: '700', color: '#444' },
 });
 
 export default styles;
