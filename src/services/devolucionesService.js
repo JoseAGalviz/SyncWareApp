@@ -19,6 +19,10 @@ export const DevolucionesService = {
   // principio_activo, laboratorio, concentracion, codigo_barras } (Qwen-VL en GDX).
   ocrArticulo: (imagen) => api.post(`${BASE}/ocr`, { imagen }, { timeout: 60000 }),
 
+  // Novedades "En proceso" en webdevoluciones agrupadas por vendedor:
+  // { estado, total, vendedores: [{ vendedor, total, novedades[] }] }. `vendedor` filtra por nombre.
+  enCurso: (vendedor) => api.get(`${BASE}/en-curso${vendedor ? `?vendedor=${encodeURIComponent(vendedor)}` : ''}`),
+
   // Las fotos van en base64: timeout más largo que el default.
   crear: (novedad) => api.post(BASE, novedad, { timeout: 120000 }),
 };

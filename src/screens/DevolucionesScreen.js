@@ -12,6 +12,7 @@ import {
   reintentar,
   iniciarAutoSync,
 } from '../services/devolucionesQueue';
+import { DevolucionesService } from '../services/devolucionesService';
 
 // Diseño "Devoluciones" del lienzo SyncWareApp: tarjeta de cola de envío, filtros por tipo,
 // tarjetas con estado (Enviada / En cola / Error) y botón fijo "Nueva devolución".
@@ -65,6 +66,51 @@ const DevolucionItem = React.memo(({ item, onReintentar }) => {
     </Tarjeta>
   );
 });
+
+// Devoluciones/reposiciones en proceso en webdevoluciones, agrupadas por vendedor.
+function EnCursoPorVendedor() {
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState(null);
+  const [abierto, setAbierto] = useState(null);
+
+  const cargar = useCallback(async () => {
+    try {
+      setError(null);
+      setDatos(await DevolucionesService.enCurso());
+    } catch (e) {
+      setError(e.message || 'No se pudo consultar');
+    }
+  }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  return (
+    <Tarjeta style={{ gap: 8 }}>
+      <View style={styles.filaEntre}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>
+          En curso por vendedor{datos ? ` (${datos.total})` : ''}
+        </Text>
+        <TouchableOpacity onPress={cargar}><Ionicons name="refresh" size={20} color={C.primary} /></TouchableOpacity>
+      </View>
+      {error ? <Text style={styles.mensajeError}>{error}</Text> : null}
+      {!datos && !error ? <ActivityIndicator color={C.primary} /> : null}
+      {datos && datos.vendedores.length === 0 ? <Text style={styles.filaDetalle}>No hay devoluciones en curso.</Text> : null}
+      {datos?.vendedores.map((v) => (
+        <View key={v.vendedor}>
+          <TouchableOpacity style={styles.filaEntre} onPress={() => setAbierto(abierto === v.vendedor ? null : v.vendedor)}>
+            <Text style={styles.filaTitulo} numberOfLines={1}>{v.vendedor}</Text>
+            <Pill tono="ambar">{v.total}</Pill>
+          </TouchableOpacity>
+          {abierto === v.vendedor ? v.novedades.map((n) => (
+            <Text key={n.id} style={[styles.filaDetalle, { marginTop: 4 }]}>
+              {n.tipo_novedad === 'Reposicion' ? 'Reposición' : 'Devolución'} · {n.cliente} · Factura{' '}
+              <Text style={{ fontFamily: Theme.fontMono }}>{n.factura_numero}</Text> · {new Date(n.fecha_creacion).toLocaleDateString('es-VE')}
+            </Text>
+          )) : null}
+        </View>
+      ))}
+    </Tarjeta>
+  );
+}
 
 // Historial local de devoluciones/reposiciones + cola de envío.
 export default function DevolucionesScreen({ navigation }) {
@@ -144,6 +190,8 @@ export default function DevolucionesScreen({ navigation }) {
           textStyle={{ fontSize: 13 }}
         />
       </Tarjeta>
+
+      <EnCursoPorVendedor />
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {FILTROS.map((f) => (
