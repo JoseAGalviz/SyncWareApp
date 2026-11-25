@@ -29,6 +29,7 @@ export const API_ENDPOINTS = {
   LOTES: "/api/lotes",
   FACTURAS_SCAN: "/api/facturas/scan",
   FACTURAS_BATCH_SCAN: "/api/facturas/batch-scan",
+  FACTURAS_SIN_ESCANEAR: "/api/facturas/sin-escanear",
   DESPACHO: "/api/despacho",
   RFID: "/api/rfid",
   DEVOLUCIONES: "/api/devoluciones",

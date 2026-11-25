@@ -11,6 +11,7 @@ import LotesScreen from "../screens/LotesScreen";
 import PedidosHistorialScreen from "../screens/PedidosHistorialScreen";
 import CotizacionesPorDiaScreen from "../screens/CotizacionesPorDiaScreen";
 import RecepcionLotesScreen from "../screens/RecepcionLotesScreen";
+import FacturasSinEscanearScreen from "../screens/FacturasSinEscanearScreen";
 import DespachoNavigator from './DespachoNavigator';
 import DevolucionesNavigator from './DevolucionesNavigator';
 import RecibirNavigator from './RecibirNavigator';
@@ -43,6 +44,7 @@ const MasTodos = crearMasNavigator(ITEMS_MAS);
 // Suma "Mis pedidos": estado en Profit de sus pedidos (notas, alcabala, anulación), y
 // "Cotizaciones por día": lo mismo agrupado por día para validar qué se procesó.
 const ITEMS_MAS_VENDEDOR = [
+  { name: 'FacturasSinEscanear', label: 'Sin escanear (+72h)', subtitle: 'Facturas pendientes', icon: 'alert-circle-outline', tono: 'ambar', component: FacturasSinEscanearScreen },
   { name: 'MisPedidos', label: 'Mis pedidos', subtitle: 'Notas y alcabala', icon: 'document-text-outline', tono: 'azul', component: PedidosHistorialScreen },
   { name: 'CotizacionesPorDia', label: 'Cotizaciones por día', subtitle: 'Procesadas y no', icon: 'calendar-outline', tono: 'verde', component: CotizacionesPorDiaScreen },
   ...ITEMS_MAS.filter((i) => i.name !== 'Rutagrama'),
