@@ -4,6 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Theme from '../constants/Theme';
 import { HeaderButton } from '../components/AppHeader';
 import { Tarjeta, Pill, Barra, Seccion, IconoCaja } from '../components/ui';
+import {
+  FacturasBloqueadasModal,
+  ProcesosJudicialesModal,
+} from '../components/BonificacionMoraModales';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { syncAllData } from '../services/syncAllData'; // Importa la función correctamente
@@ -46,6 +50,11 @@ export default function HomeScreen({ navigation }) {
   const [kpiData, setKpiData] = useState(null);
   const [loadingKpi, setLoadingKpi] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Estados para facturas bloqueadas (>31d) y procesos judiciales (>45d)
+  const [moraData, setMoraData] = useState(null);
+  const [showBloqueadasModal, setShowBloqueadasModal] = useState(false);
+  const [showJudicialesModal, setShowJudicialesModal] = useState(false);
 
   // ... (rest of the functions remain the same until handleCobranzaPreventiva)
 
@@ -122,17 +131,30 @@ export default function HomeScreen({ navigation }) {
     }
   }, [user]);
 
+  // Obtener estado de facturas bloqueadas (>31d) y procesos judiciales (>45d)
+  const fetchMoraData = useCallback(async () => {
+    if (!user || !user.co_ven) return;
+    try {
+      const endpoint = `/api/auditoria/estado-bonificacion-vendedor?co_ven=${encodeURIComponent(user.co_ven)}`;
+      const response = await api.request(endpoint, { method: 'GET', timeout: 30000 });
+      if (response) setMoraData(response);
+    } catch (error) {
+      console.error('Error fetching bonificacion/mora data:', error);
+    }
+  }, [user]);
+
   // Pull to refresh
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     // Ejecutamos en paralelo la carga de datos locales y los KPIs
     await Promise.all([
       fetchKpiData(),
+      fetchMoraData(),
       obtenerTotales(),
       cargarClientes()
     ]);
     setRefreshing(false);
-  }, [fetchKpiData, obtenerTotales, cargarClientes]);
+  }, [fetchKpiData, fetchMoraData, obtenerTotales, cargarClientes]);
 
   // Manejar la sincronización de datos
   const handleSync = useCallback(async () => {
@@ -276,7 +298,8 @@ export default function HomeScreen({ navigation }) {
     obtenerTotales();
     cargarClientes();
     fetchKpiData();
-  }, [obtenerTotales, cargarClientes, fetchKpiData]);
+    fetchMoraData();
+  }, [obtenerTotales, cargarClientes, fetchKpiData, fetchMoraData]);
 
   // Accesos del inicio ("Herramientas"). Mis Negociaciones y Cartera de Clientes no se
   // muestran al vendedor; los que dependen de co_ven, solo si el usuario lo tiene.
@@ -466,6 +489,83 @@ export default function HomeScreen({ navigation }) {
                 <Text style={{ textAlign: 'center', fontSize: 12, color: C.muted }}>Desliza hacia abajo para actualizar</Text>
               </>
             )}
+
+            {tieneCoVen && moraData && (
+              <>
+                <Tarjeta
+                  style={hs.kpi}
+                  onPress={() => setShowBloqueadasModal(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver facturas bloqueadas"
+                >
+                  <View style={hs.kpiCabecera}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={hs.kpiTitulo}>Facturas bloqueadas</Text>
+                      <Text style={{ fontSize: 12, color: C.warningText, fontWeight: '600', marginTop: 2 }}>
+                        Cobrar para liberar bonificación
+                      </Text>
+                    </View>
+                    <Pill tono={(moraData?.facturasBloqueadas?.cantidad || 0) > 0 ? 'ambar' : 'verde'}>
+                      {moraData?.facturasBloqueadas?.cantidad || 0} fact.
+                    </Pill>
+                  </View>
+                  <View style={hs.kpiGrid3}>
+                    <Dato
+                      label="Saldo retenido"
+                      valor={`$${money(moraData?.retenciones?.retenidoActualUsd || 0)}`}
+                    />
+                    <Dato
+                      label="Saldo >31d"
+                      valor={`$${money(moraData?.facturasBloqueadas?.saldoTotalUsd || 0)}`}
+                    />
+                    <Dato
+                      label="Liberado (+)"
+                      valor={`$${money(moraData?.retenciones?.liberadoPorPagarUsd || 0)}`}
+                    />
+                  </View>
+                  <Text style={{ fontSize: 11, color: C.muted }}>
+                    Toca para ver el detalle de facturas &gt;31 días vencidas
+                  </Text>
+                </Tarjeta>
+
+                <Tarjeta
+                  style={hs.kpi}
+                  error={(moraData?.procesosJudiciales?.cantidad || 0) > 0}
+                  onPress={() => setShowJudicialesModal(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver clientes con procesos judiciales"
+                >
+                  <View style={hs.kpiCabecera}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={hs.kpiTitulo}>Clientes con procesos judiciales</Text>
+                      <Text style={{ fontSize: 12, color: C.errorText, fontWeight: '600', marginTop: 2 }}>
+                        -$84 Costo honorarios profesionales (+45 días mora)
+                      </Text>
+                    </View>
+                    <Pill tono={(moraData?.procesosJudiciales?.cantidad || 0) > 0 ? 'rojo' : 'verde'}>
+                      {moraData?.procesosJudiciales?.cantidad || 0} cli.
+                    </Pill>
+                  </View>
+                  <View style={hs.kpiGrid3}>
+                    <Dato
+                      label="Por descontar"
+                      valor={`-$${money(moraData?.procesosJudiciales?.descuentoPendienteUsd || 0)}`}
+                    />
+                    <Dato
+                      label="Pendientes"
+                      valor={String(moraData?.procesosJudiciales?.pendientesCount || 0)}
+                    />
+                    <Dato
+                      label="En proceso"
+                      valor={String(moraData?.procesosJudiciales?.enProcesoCount || 0)}
+                    />
+                  </View>
+                  <Text style={{ fontSize: 11, color: C.muted }}>
+                    Toca para ver la lista de clientes y su estatus
+                  </Text>
+                </Tarjeta>
+              </>
+            )}
           </View>
 
 
@@ -516,6 +616,16 @@ export default function HomeScreen({ navigation }) {
               </View>
             </View>
           </Modal>
+          <FacturasBloqueadasModal
+            visible={showBloqueadasModal}
+            onClose={() => setShowBloqueadasModal(false)}
+            data={moraData}
+          />
+          <ProcesosJudicialesModal
+            visible={showJudicialesModal}
+            onClose={() => setShowJudicialesModal(false)}
+            data={moraData}
+          />
         </View>
       </ScrollView>
     </View>
